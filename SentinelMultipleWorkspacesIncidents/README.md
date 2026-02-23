@@ -1,5 +1,11 @@
 # 🛡️ Microsoft Sentinel — Multi-Workspace Incident Dashboard
 
+<div align="center">
+    <img src="https://github.com/mariocuomo/Sentinel-stuff/blob/main/SentinelMultipleWorkspacesIncidents/img/image1.png" width="800"> </img>
+   <img src="https://github.com/mariocuomo/Sentinel-stuff/blob/main/SentinelMultipleWorkspacesIncidents/img/image2.png" width="800"> </img>
+</div>
+
+
 A Sentinel Workbook that provides a **centralized view of SecurityIncident data across multiple Microsoft Sentinel workspaces**, including cross-subscription and cross-tenant scenarios via Azure Lighthouse.
 
 ![Azure](https://img.shields.io/badge/Azure-Microsoft%20Sentinel-0078D4?logo=microsoftazure&logoColor=white)
@@ -79,3 +85,4 @@ Contributions are welcome! Feel free to open an issue or submit a pull request.
 ## 📄 License
 
 This project is provided as-is under the [MIT License](LICENSE).
+
