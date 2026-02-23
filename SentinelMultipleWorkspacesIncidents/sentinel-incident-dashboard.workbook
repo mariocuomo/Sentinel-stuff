@@ -1,0 +1,298 @@
+{
+  "version": "Notebook/1.0",
+  "items": [
+    {
+      "type": 1,
+      "content": {
+        "json": "# \ud83d\udee1\ufe0f Microsoft Sentinel \u2014 Multi-Workspace Incident Dashboard\nA centralized view of **SecurityIncident** data across multiple Microsoft Sentinel workspaces.\n\n---\n### \ud83d\udee0\ufe0f Setup\n1. Create a **CSV** file with two columns: `WorkspaceName` and `WorkspaceRef`\n2. Upload it as a **Sentinel Watchlist** with alias **`WorkspaceReferences`**\n3. Select the workspaces you want to monitor from the dropdown below\n\n### \ud83d\udcdd WorkspaceRef format\n| Scenario | Format | Example |\n|---|---|---|\n| **Same subscription** | Workspace name | `workspace('myworkspace').SecurityIncident` |\n| **Cross-subscription** (same tenant) | Workspace GUID | `workspace('xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx').SecurityIncident` |\n| **Cross-subscription** (same tenant) | Full Resource ID | `workspace('/subscriptions/\u2026/workspaces/ws').SecurityIncident` |\n| **Cross-tenant** | Lighthouse + Resource ID | Configure [Azure Lighthouse](https://learn.microsoft.com/azure/lighthouse/overview) first, then use full Resource ID |\n\n> \ud83d\udca1 **Tip:** Use the most portable format for your scenario. Full **Resource ID** works everywhere. Workspace **name** is the simplest but only works within the same subscription.\n\n> \ud83d\udce6 A sample CSV template (`WorkspaceReferences.csv`) is included in this project."
+      },
+      "name": "title"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "workspaceList",
+            "name": "WorkspaceList",
+            "type": 2,
+            "isRequired": true,
+            "multiSelect": true,
+            "delimiter": ",",
+            "query": "_GetWatchlist('WorkspaceReferences')\n| project value = strcat(\"workspace('\", WorkspaceRef, \"').SecurityIncident\"), label = WorkspaceName",
+            "typeSettings": {
+              "additionalResourceOptions": ["value::all"]
+            },
+            "defaultValue": "value::all",
+            "queryType": 0,
+            "resourceType": "microsoft.operationalinsights/workspaces",
+            "label": "Workspaces"
+          },
+          {
+            "id": "timeRange",
+            "name": "TimeRange",
+            "type": 4,
+            "isRequired": true,
+            "typeSettings": {
+              "selectableValues": [
+                { "durationMs": 86400000 },
+                { "durationMs": 604800000 },
+                { "durationMs": 1209600000 },
+                { "durationMs": 2592000000 },
+                { "durationMs": 7776000000 }
+              ],
+              "allowCustom": true
+            },
+            "value": {
+              "durationMs": 2592000000
+            }
+          },
+          {
+            "id": "severity",
+            "name": "Severity",
+            "type": 2,
+            "isRequired": true,
+            "jsonData": "[{\"label\":\"All\",\"value\":\"*\"},{\"label\":\"High\",\"value\":\"High\"},{\"label\":\"Medium\",\"value\":\"Medium\"},{\"label\":\"Low\",\"value\":\"Low\"},{\"label\":\"Informational\",\"value\":\"Informational\"}]",
+            "value": "*"
+          },
+          {
+            "id": "status",
+            "name": "Status",
+            "type": 2,
+            "isRequired": true,
+            "jsonData": "[{\"label\":\"All\",\"value\":\"*\"},{\"label\":\"New\",\"value\":\"New\"},{\"label\":\"Active\",\"value\":\"Active\"},{\"label\":\"Closed\",\"value\":\"Closed\"}]",
+            "value": "*"
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "params"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "union isfuzzy=true {WorkspaceList}\n| summarize arg_max(TimeGenerated, *) by IncidentNumber, TenantId\n| summarize\n    Total = count(),\n    New = countif(Status == \"New\"),\n    Active = countif(Status == \"Active\"),\n    Closed = countif(Status == \"Closed\")\n| project\n    Metric = pack_array(\"🔢 Total\", \"🆕 New\", \"⚡ Active\", \"✅ Closed\"),\n    Count  = pack_array(Total, New, Active, Closed)\n| mv-expand Metric to typeof(string), Count to typeof(long)",
+        "size": 4,
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "tiles",
+        "tileSettings": {
+          "showBorder": true,
+          "titleContent": {
+            "columnMatch": "Metric",
+            "formatter": 1
+          },
+          "leftContent": {
+            "columnMatch": "Count",
+            "formatter": 12,
+            "formatOptions": {
+              "palette": "auto"
+            },
+            "numberFormat": {
+              "unit": 17,
+              "options": {
+                "style": "decimal",
+                "maximumFractionDigits": 0
+              }
+            }
+          }
+        }
+      },
+      "name": "kpis"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "union isfuzzy=true {WorkspaceList}\n| summarize arg_max(TimeGenerated, *) by IncidentNumber, TenantId\n| summarize Incidents = count() by Severity",
+        "size": 3,
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "piechart",
+        "chartSettings": {
+          "seriesLabelSettings": [
+            { "seriesName": "High", "color": "redBright" },
+            { "seriesName": "Medium", "color": "orange" },
+            { "seriesName": "Low", "color": "yellow" },
+            { "seriesName": "Informational", "color": "blue" }
+          ]
+        }
+      },
+      "customWidth": "50",
+      "name": "severityPie"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "union isfuzzy=true {WorkspaceList}\n| summarize arg_max(TimeGenerated, *) by IncidentNumber, TenantId\n| summarize Incidents = count() by bin(CreatedTime, 1d)\n| order by CreatedTime asc",
+        "size": 0,
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "barchart",
+        "chartSettings": {
+          "xAxis": "CreatedTime",
+          "yAxis": ["Incidents"],
+          "seriesLabelSettings": [
+            { "seriesName": "Incidents", "color": "blueDark" }
+          ]
+        }
+      },
+      "customWidth": "50",
+      "name": "trend"
+    },
+    {
+      "type": 1,
+      "content": {        "json": "---\n## \ud83d\udd0d Filters"
+      },
+      "name": "filterDesc"
+    },
+    {
+      "type": 9,
+      "content": {
+        "version": "KqlParameterItem/1.0",
+        "parameters": [
+          {
+            "id": "workspaceFilter",
+            "name": "WorkspaceFilter",
+            "type": 2,
+            "isRequired": true,
+            "query": "union isfuzzy=true {WorkspaceList}\n| extend WorkspaceName = extract(@\"/workspaces/([^/]+)\", 1, IncidentUrl)\n| where isnotempty(WorkspaceName)\n| distinct WorkspaceName\n| sort by WorkspaceName asc\n| project value = WorkspaceName, label = WorkspaceName",
+            "typeSettings": {
+              "additionalResourceOptions": ["value::all"]
+            },
+            "defaultValue": "value::all",
+            "timeContext": {
+              "durationMs": 2592000000
+            },
+            "timeContextFromParameter": "TimeRange",
+            "queryType": 0,
+            "resourceType": "microsoft.operationalinsights/workspaces",
+            "label": "Workspace"
+          },
+          {
+            "id": "tenantFilter",
+            "name": "TenantFilter",
+            "type": 2,
+            "isRequired": true,
+            "query": "union isfuzzy=true {WorkspaceList}\n| distinct TenantId\n| sort by TenantId asc\n| project value = TenantId, label = TenantId",
+            "typeSettings": {
+              "additionalResourceOptions": ["value::all"]
+            },
+            "defaultValue": "value::all",
+            "timeContext": {
+              "durationMs": 2592000000
+            },
+            "timeContextFromParameter": "TimeRange",
+            "queryType": 0,
+            "resourceType": "microsoft.operationalinsights/workspaces",
+            "label": "Tenant"
+          }
+        ],
+        "style": "pills",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces"
+      },
+      "name": "filterParams"
+    },
+    {
+      "type": 1,
+      "content": {        "json": "---\n## 📋 Incident Details"
+      },
+      "name": "separator"
+    },
+    {
+      "type": 3,
+      "content": {
+        "version": "KqlItem/1.0",
+        "query": "let sevFilter = '{Severity}';\nlet stFilter  = '{Status}';\nlet wsFilter  = '{WorkspaceFilter}';\nlet tenFilter = '{TenantFilter}';\nunion isfuzzy=true {WorkspaceList}\n| summarize arg_max(TimeGenerated, *) by IncidentNumber, TenantId\n| where sevFilter == \"*\" or Severity == sevFilter\n| where stFilter  == \"*\" or Status   == stFilter\n| extend IncidentLink = IncidentUrl\n| extend WorkspaceName = extract(@\"/workspaces/([^/]+)\", 1, IncidentUrl)\n| where wsFilter == \"*\" or WorkspaceName =~ wsFilter\n| where tenFilter == \"*\" or TenantId =~ tenFilter\n| project\n    IncidentNumber, Title, Severity, Status,\n    CreatedTime, LastModifiedTime,\n    WorkspaceName, TenantId, IncidentLink\n| order by LastModifiedTime desc\n| take 500",
+        "size": 0,
+        "showExportToExcel": true,
+        "timeContext": {
+          "durationMs": 2592000000
+        },
+        "timeContextFromParameter": "TimeRange",
+        "queryType": 0,
+        "resourceType": "microsoft.operationalinsights/workspaces",
+        "visualization": "table",
+        "gridSettings": {
+          "formatters": [
+            {
+              "columnMatch": "Severity",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  { "operator": "==", "thresholdValue": "High", "representation": "Sev1", "text": "{0}{1}" },
+                  { "operator": "==", "thresholdValue": "Medium", "representation": "Sev2", "text": "{0}{1}" },
+                  { "operator": "==", "thresholdValue": "Low", "representation": "Sev3", "text": "{0}{1}" },
+                  { "operator": "==", "thresholdValue": "Informational", "representation": "Sev4", "text": "{0}{1}" },
+                  { "operator": "Default", "thresholdValue": null, "representation": "unknown", "text": "{0}{1}" }
+                ]
+              }
+            },
+            {
+              "columnMatch": "Status",
+              "formatter": 18,
+              "formatOptions": {
+                "thresholdsOptions": "icons",
+                "thresholdsGrid": [
+                  { "operator": "==", "thresholdValue": "New", "representation": "4", "text": "{0}{1}" },
+                  { "operator": "==", "thresholdValue": "Active", "representation": "3", "text": "{0}{1}" },
+                  { "operator": "==", "thresholdValue": "Closed", "representation": "1", "text": "{0}{1}" },
+                  { "operator": "Default", "thresholdValue": null, "representation": "unknown", "text": "{0}{1}" }
+                ]
+              }
+            },
+            {
+              "columnMatch": "IncidentLink",
+              "formatter": 7,
+              "formatOptions": {
+                "linkTarget": "Url",
+                "linkLabel": "🔗 Open in Sentinel"
+              }
+            }
+          ],
+          "rowLimit": 500,
+          "filter": true,
+          "sortBy": [
+            {
+              "itemKey": "LastModifiedTime",
+              "sortOrder": 2
+            }
+          ],
+          "labelSettings": [
+            { "columnId": "IncidentNumber", "label": "#" },
+            { "columnId": "WorkspaceName", "label": "Workspace" },
+            { "columnId": "TenantId", "label": "Tenant" },
+            { "columnId": "IncidentLink", "label": "Link" },
+            { "columnId": "CreatedTime", "label": "Created" },
+            { "columnId": "LastModifiedTime", "label": "Last Modified" }
+          ]
+        }
+      },
+      "name": "grid"
+    }
+  ],
+  "fallbackResourceIds": [
+    "/subscriptions/<subscription-id>/resourcegroups/<resource-group>/providers/microsoft.operationalinsights/workspaces/<workspace-name>"
+  ],
+  "fromTemplateId": "sentinel-UserWorkbook",
+  "$schema": "https://github.com/Microsoft/Application-Insights-Workbooks/blob/master/schema/workbook.json"
+}

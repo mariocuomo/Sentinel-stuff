@@ -1,0 +1,3 @@
+WorkspaceName,WorkspaceRef
+Workspace1,/subscriptions/<subscription-id>/resourceGroups/<resource-group-1>/providers/Microsoft.OperationalInsights/workspaces/Workspace1
+Workspace2,/subscriptions/<subscription-id>/resourceGroups/<resource-group-2>/providers/Microsoft.OperationalInsights/workspaces/Workspace2
