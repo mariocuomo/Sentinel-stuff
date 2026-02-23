@@ -159,60 +159,6 @@
     },
     {
       "type": 1,
-      "content": {        "json": "---\n## \ud83d\udd0d Filters"
-      },
-      "name": "filterDesc"
-    },
-    {
-      "type": 9,
-      "content": {
-        "version": "KqlParameterItem/1.0",
-        "parameters": [
-          {
-            "id": "workspaceFilter",
-            "name": "WorkspaceFilter",
-            "type": 2,
-            "isRequired": true,
-            "query": "union isfuzzy=true {WorkspaceList}\n| extend WorkspaceName = extract(@\"/workspaces/([^/]+)\", 1, IncidentUrl)\n| where isnotempty(WorkspaceName)\n| distinct WorkspaceName\n| sort by WorkspaceName asc\n| project value = WorkspaceName, label = WorkspaceName",
-            "typeSettings": {
-              "additionalResourceOptions": ["value::all"]
-            },
-            "defaultValue": "value::all",
-            "timeContext": {
-              "durationMs": 2592000000
-            },
-            "timeContextFromParameter": "TimeRange",
-            "queryType": 0,
-            "resourceType": "microsoft.operationalinsights/workspaces",
-            "label": "Workspace"
-          },
-          {
-            "id": "tenantFilter",
-            "name": "TenantFilter",
-            "type": 2,
-            "isRequired": true,
-            "query": "union isfuzzy=true {WorkspaceList}\n| distinct TenantId\n| sort by TenantId asc\n| project value = TenantId, label = TenantId",
-            "typeSettings": {
-              "additionalResourceOptions": ["value::all"]
-            },
-            "defaultValue": "value::all",
-            "timeContext": {
-              "durationMs": 2592000000
-            },
-            "timeContextFromParameter": "TimeRange",
-            "queryType": 0,
-            "resourceType": "microsoft.operationalinsights/workspaces",
-            "label": "Tenant"
-          }
-        ],
-        "style": "pills",
-        "queryType": 0,
-        "resourceType": "microsoft.operationalinsights/workspaces"
-      },
-      "name": "filterParams"
-    },
-    {
-      "type": 1,
       "content": {        "json": "---\n## 📋 Incident Details"
       },
       "name": "separator"
@@ -221,7 +167,7 @@
       "type": 3,
       "content": {
         "version": "KqlItem/1.0",
-        "query": "let sevFilter = '{Severity}';\nlet stFilter  = '{Status}';\nlet wsFilter  = '{WorkspaceFilter}';\nlet tenFilter = '{TenantFilter}';\nunion isfuzzy=true {WorkspaceList}\n| summarize arg_max(TimeGenerated, *) by IncidentNumber, TenantId\n| where sevFilter == \"*\" or Severity == sevFilter\n| where stFilter  == \"*\" or Status   == stFilter\n| extend IncidentLink = IncidentUrl\n| extend WorkspaceName = extract(@\"/workspaces/([^/]+)\", 1, IncidentUrl)\n| where wsFilter == \"*\" or WorkspaceName =~ wsFilter\n| where tenFilter == \"*\" or TenantId =~ tenFilter\n| project\n    IncidentNumber, Title, Severity, Status,\n    CreatedTime, LastModifiedTime,\n    WorkspaceName, TenantId, IncidentLink\n| order by LastModifiedTime desc\n| take 500",
+        "query": "let sevFilter = '{Severity}';\nlet stFilter  = '{Status}';\nunion isfuzzy=true {WorkspaceList}\n| summarize arg_max(TimeGenerated, *) by IncidentNumber, TenantId\n| where sevFilter == \"*\" or Severity == sevFilter\n| where stFilter  == \"*\" or Status   == stFilter\n| extend IncidentLink = IncidentUrl\n| extend WorkspaceName = extract(@\"/workspaces/([^/]+)\", 1, IncidentUrl)\n| project\n    IncidentNumber, Title, Severity, Status,\n    CreatedTime, LastModifiedTime,\n    WorkspaceName, TenantId, IncidentLink\n| order by LastModifiedTime desc\n| take 500",
         "size": 0,
         "showExportToExcel": true,
         "timeContext": {
@@ -280,7 +226,7 @@
           "labelSettings": [
             { "columnId": "IncidentNumber", "label": "#" },
             { "columnId": "WorkspaceName", "label": "Workspace" },
-            { "columnId": "TenantId", "label": "Tenant" },
+            { "columnId": "TenantId", "label": "Workspace ID" },
             { "columnId": "IncidentLink", "label": "Link" },
             { "columnId": "CreatedTime", "label": "Created" },
             { "columnId": "LastModifiedTime", "label": "Last Modified" }
